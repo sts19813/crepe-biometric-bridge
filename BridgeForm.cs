@@ -10,9 +10,10 @@ internal sealed class BridgeForm : Form
     private static readonly Color RoseBorder = Color.FromArgb(253, 214, 223);
     private static readonly Color Success = Color.FromArgb(18, 145, 102);
     private static readonly Color Danger = Color.FromArgb(202, 68, 80);
-    private readonly TextBox employeeSearch = new() { BackColor = Surface, Dock = DockStyle.Fill, Font = new Font("Segoe UI", 12), PlaceholderText = "Escribe un nombre para buscar" };
-    private readonly ListBox employeeList = new() { BackColor = Surface, BorderStyle = BorderStyle.FixedSingle, Dock = DockStyle.Fill, Font = new Font("Segoe UI", 11), IntegralHeight = false };
-    private readonly Label selectedEmployee = new() { AutoSize = true, ForeColor = Color.FromArgb(83, 95, 114), MaximumSize = new Size(440, 0), Text = "Busca y selecciona al colaborador para registrar su huella." };
+    private readonly TextBox employeeSearch = new() { BackColor = Surface, Dock = DockStyle.Fill, Font = new Font("Segoe UI", 12), PlaceholderText = "Buscar por nombre" };
+    private readonly FlowLayoutPanel employeeCards = new() { AutoScroll = true, BackColor = Surface, Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, Padding = new Padding(8), WrapContents = true };
+    private readonly Label rosterSelection = new() { AutoSize = false, Dock = DockStyle.Fill, Font = new Font("Segoe UI Semibold", 11), ForeColor = Color.FromArgb(83, 95, 114), Padding = new Padding(2, 8, 2, 0), Text = "Selecciona una tarjeta para gestionar su huella.", TextAlign = ContentAlignment.MiddleLeft };
+    private readonly Label selectedEmployee = new() { AutoSize = false, Dock = DockStyle.Fill, Font = new Font("Segoe UI Semibold", 12), ForeColor = Navy, Padding = new Padding(14, 8, 14, 8), Text = "Selecciona una persona en la pestaña Huellas.", TextAlign = ContentAlignment.MiddleLeft };
     private readonly Label registrationNotice = new() { AutoSize = false, Dock = DockStyle.Fill, Font = new Font("Segoe UI Semibold", 11), ForeColor = Color.FromArgb(83, 95, 114), Text = "Selecciona a una persona y registra su huella.", TextAlign = ContentAlignment.MiddleLeft };
     private readonly Button enroll = CreateButton("Registrar huella", Indigo);
     private readonly Button unenroll = CreateButton("Eliminar huella registrada", Color.FromArgb(251, 231, 233), Danger);
@@ -23,7 +24,7 @@ internal sealed class BridgeForm : Form
     private readonly Label fingerprintIcon = new() { AutoSize = false, Dock = DockStyle.Fill, Font = new Font("Segoe UI Semibold", 23), ForeColor = Indigo, Text = "HUELLA", TextAlign = ContentAlignment.MiddleCenter };
     private readonly PictureBox fingerprintPreview = new() { BackColor = RoseSoft, Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom };
     private readonly TemplateVault vault = new();
-    private readonly TabControl tabs = new() { Dock = DockStyle.Fill, DrawMode = TabDrawMode.OwnerDrawFixed, Font = new Font("Segoe UI Semibold", 11), ItemSize = new Size(174, 42), SizeMode = TabSizeMode.Fixed };
+    private readonly TabControl tabs = new() { Dock = DockStyle.Fill, DrawMode = TabDrawMode.OwnerDrawFixed, Font = new Font("Segoe UI Semibold", 11), ItemSize = new Size(160, 42), SizeMode = TabSizeMode.Fixed };
     private readonly ListView history = new() { BackColor = Surface, BorderStyle = BorderStyle.FixedSingle, Dock = DockStyle.Fill, Font = new Font("Segoe UI", 10), ForeColor = Navy, FullRowSelect = true, GridLines = false, HideSelection = false, View = View.Details };
     private readonly Button refreshHistory = CreateButton("Actualizar historial", Indigo);
     private CancellationTokenSource? kioskCancellation;
@@ -52,14 +53,14 @@ internal sealed class BridgeForm : Form
 
         root.Controls.Add(CreateBrandHeader(), 0, 0);
         tabs.TabPages.Add(CreateTab("Checador", CreateReaderCard()));
-        tabs.TabPages.Add(CreateTab("Registrar huellas", CreateEnrollmentCard()));
+        tabs.TabPages.Add(CreateTab("Huellas", CreateTeamCard()));
+        tabs.TabPages.Add(CreateTab("Gestionar huella", CreateManagementCard()));
         tabs.TabPages.Add(CreateTab("Historial", CreateHistoryCard()));
         root.Controls.Add(tabs, 0, 1);
         root.Controls.Add(CreateStatusCard(), 0, 2);
         Controls.Add(root);
 
         employeeSearch.TextChanged += async (_, _) => await BeginEmployeeSearchAsync();
-        employeeList.SelectedIndexChanged += (_, _) => UpdateSelectedEmployee();
         enroll.Click += (_, _) => ArmEnrollment();
         cancelEnrollment.Click += (_, _) => CancelEnrollment();
         unenroll.Click += async (_, _) => await UnenrollAsync();
@@ -68,7 +69,7 @@ internal sealed class BridgeForm : Form
         tabs.DrawItem += DrawTab;
         tabs.SelectedIndexChanged += async (_, _) =>
         {
-            if (tabs.SelectedIndex == 2)
+            if (tabs.SelectedIndex == 3)
             {
                 await LoadHistoryAsync();
             }
@@ -98,32 +99,50 @@ internal sealed class BridgeForm : Form
         return header;
     }
 
-    private Control CreateEnrollmentCard()
+    private Control CreateTeamCard()
     {
         var card = CreateCard();
-        card.Margin = new Padding(0, 0, 12, 0);
-        var layout = new TableLayoutPanel { ColumnCount = 1, Dock = DockStyle.Fill, Padding = new Padding(22), RowCount = 10 };
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+        var layout = new TableLayoutPanel { ColumnCount = 1, Dock = DockStyle.Fill, Padding = new Padding(26), RowCount = 5 };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
-        layout.Controls.Add(new Label { AutoSize = true, Font = new Font("Segoe UI Semibold", 21), ForeColor = Navy, Text = "Registrar colaborador" }, 0, 0);
-        layout.Controls.Add(new Label { AutoSize = true, ForeColor = Color.FromArgb(83, 95, 114), Text = "Busca o toca un nombre para registrar su huella." }, 0, 1);
+        layout.Controls.Add(new Label { AutoSize = true, Font = new Font("Segoe UI Semibold", 21), ForeColor = Navy, Text = "Huellas del equipo" }, 0, 0);
+        layout.Controls.Add(new Label { AutoSize = true, ForeColor = Color.FromArgb(83, 95, 114), Text = "Toca una tarjeta para seleccionar a la persona." }, 0, 1);
         layout.Controls.Add(employeeSearch, 0, 2);
-        layout.Controls.Add(employeeList, 0, 3);
-        layout.Controls.Add(selectedEmployee, 0, 4);
-        layout.Controls.Add(enroll, 0, 5);
-        layout.Controls.Add(unenroll, 0, 6);
-        layout.Controls.Add(cancelEnrollment, 0, 7);
-        layout.Controls.Add(settings, 0, 8);
-        layout.Controls.Add(registrationNotice, 0, 9);
+        layout.Controls.Add(rosterSelection, 0, 3);
+        layout.Controls.Add(employeeCards, 0, 4);
         card.Controls.Add(layout);
+
+        return card;
+    }
+
+    private Control CreateManagementCard()
+    {
+        var card = CreateCard();
+        var layout = new TableLayoutPanel { ColumnCount = 1, Dock = DockStyle.Fill, Padding = new Padding(30), RowCount = 8 };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        var selectedPanel = new Panel { BackColor = RoseSoft, BorderStyle = BorderStyle.FixedSingle, Dock = DockStyle.Fill };
+        selectedPanel.Controls.Add(selectedEmployee);
+        layout.Controls.Add(new Label { AutoSize = true, Font = new Font("Segoe UI Semibold", 21), ForeColor = Navy, Text = "Gestionar huella" }, 0, 0);
+        layout.Controls.Add(new Label { AutoSize = true, ForeColor = Color.FromArgb(83, 95, 114), Text = "Primero selecciona una tarjeta en la pestaña Huellas." }, 0, 1);
+        layout.Controls.Add(selectedPanel, 0, 2);
+        layout.Controls.Add(enroll, 0, 3);
+        layout.Controls.Add(unenroll, 0, 4);
+        layout.Controls.Add(cancelEnrollment, 0, 5);
+        layout.Controls.Add(settings, 0, 6);
+        layout.Controls.Add(registrationNotice, 0, 7);
+        card.Controls.Add(layout);
+
         return card;
     }
 
@@ -231,11 +250,8 @@ internal sealed class BridgeForm : Form
             }
 
             isUpdatingEmployees = true;
-            employeeList.BeginUpdate();
-            employeeList.Items.Clear();
-            employeeList.Items.AddRange(employees.Cast<object>().ToArray());
-            employeeList.EndUpdate();
             employeesById = employees.ToDictionary(employee => employee.Id);
+            RenderEmployeeCards(employees);
         }
         catch (OperationCanceledException)
         {
@@ -250,31 +266,123 @@ internal sealed class BridgeForm : Form
         }
     }
 
-    private void UpdateSelectedEmployee()
+    private void RenderEmployeeCards(IReadOnlyList<EmployeeOption> employees)
     {
-        if (isUpdatingEmployees || employeeList.SelectedItem is not EmployeeOption employee)
+        employeeCards.SuspendLayout();
+        employeeCards.Controls.Clear();
+
+        foreach (var employee in employees)
+        {
+            employeeCards.Controls.Add(CreateEmployeeCard(employee));
+        }
+
+        employeeCards.ResumeLayout();
+    }
+
+    private Control CreateEmployeeCard(EmployeeOption employee)
+    {
+        var isSelected = selectedEmployeeOption?.Id == employee.Id;
+        var isRegistered = employee.HasBiometricTemplate;
+        var card = new Panel
+        {
+            BackColor = isSelected ? RoseSoft : Surface,
+            BorderStyle = BorderStyle.FixedSingle,
+            Cursor = Cursors.Hand,
+            Margin = new Padding(8),
+            Size = new Size(266, 126),
+        };
+        var avatar = new Label
+        {
+            AutoSize = false,
+            BackColor = isRegistered ? Color.FromArgb(234, 251, 242) : Color.FromArgb(243, 246, 250),
+            ForeColor = isRegistered ? Success : Color.FromArgb(83, 95, 114),
+            Font = new Font("Segoe UI Semibold", 12),
+            Location = new Point(16, 18),
+            Size = new Size(42, 42),
+            Text = InitialsFor(employee.Name),
+            TextAlign = ContentAlignment.MiddleCenter,
+        };
+        var name = new Label
+        {
+            AutoEllipsis = true,
+            AutoSize = false,
+            Font = new Font("Segoe UI Semibold", 11),
+            ForeColor = Navy,
+            Location = new Point(70, 16),
+            Size = new Size(180, 24),
+            Text = employee.Name,
+        };
+        var position = new Label
+        {
+            AutoEllipsis = true,
+            AutoSize = false,
+            Font = new Font("Segoe UI", 9),
+            ForeColor = Color.FromArgb(106, 117, 136),
+            Location = new Point(70, 40),
+            Size = new Size(180, 20),
+            Text = employee.Position ?? "Sin puesto asignado",
+        };
+        var state = new Label
+        {
+            AutoSize = false,
+            Font = new Font("Segoe UI Semibold", 9),
+            ForeColor = isRegistered ? Success : Color.FromArgb(190, 126, 24),
+            Location = new Point(16, 82),
+            Size = new Size(232, 24),
+            Text = isRegistered ? "●  Huella registrada" : "●  Sin huella",
+        };
+        EventHandler select = (_, _) => SelectEmployee(employee);
+        card.Click += select;
+        avatar.Click += select;
+        name.Click += select;
+        position.Click += select;
+        state.Click += select;
+        card.Controls.Add(avatar);
+        card.Controls.Add(name);
+        card.Controls.Add(position);
+        card.Controls.Add(state);
+
+        return card;
+    }
+
+    private void SelectEmployee(EmployeeOption employee)
+    {
+        if (isUpdatingEmployees)
         {
             return;
         }
 
         selectedEmployeeOption = employee;
-        selectedEmployee.Text = $"Seleccionado: {employee.Name}{(string.IsNullOrWhiteSpace(employee.Position) ? string.Empty : $" · {employee.Position}")}";
+        var description = EmployeeDescription(employee);
+        selectedEmployee.Text = $"Seleccionado: {description}";
+        rosterSelection.Text = $"Seleccionado · {description}";
         SetStatus("Listo para registrar", $"Pulsa Registrar huella para preparar a {employee.Name}.", Indigo);
         SetRegistrationNotice($"Listo para registrar la huella de {employee.Name}.", Indigo);
+        RenderEmployeeCards(employeesById.Values.OrderBy(option => option.Name).ToArray());
+    }
+
+    private static string EmployeeDescription(EmployeeOption employee)
+    {
+        return string.IsNullOrWhiteSpace(employee.Position) ? employee.Name : $"{employee.Name} · {employee.Position}";
+    }
+
+    private static string InitialsFor(string name)
+    {
+        return string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part => char.ToUpperInvariant(part[0])));
     }
 
     private void ArmEnrollment()
     {
         if (selectedEmployeeOption is not { } employee)
         {
-            SetStatus("Selecciona un nombre de la lista antes de registrar", "Busca al colaborador y tócala en la lista.", Danger);
+            SetStatus("Selecciona una tarjeta antes de registrar", "Abre la pestaña Huellas y toca al colaborador.", Danger);
             return;
         }
 
         pendingEnrollment = employee;
         cancelEnrollment.Visible = true;
         enroll.Enabled = false;
-        employeeList.Enabled = false;
+        employeeCards.Enabled = false;
         employeeSearch.Enabled = false;
         SetStatus("Esperando huella", $"{employee.Name}: coloca el dedo. El lector ya está activo.", Indigo);
         SetRegistrationNotice($"Esperando la huella de {employee.Name}…", Indigo);
@@ -318,6 +426,7 @@ internal sealed class BridgeForm : Form
             SetButtonsEnabled(true);
             selectedEmployee.Text = $"Huella eliminada: {employee.Name}. Ya puedes registrarla de nuevo.";
             SetRegistrationNotice($"Se eliminó la huella de {employee.Name}.", Success);
+            await QueueEmployeeSearchAsync();
         }
         catch (Exception exception)
         {
@@ -453,6 +562,7 @@ internal sealed class BridgeForm : Form
             var message = await new CrepeClient(BridgeSettingsStore.Read()).EnrollAsync(employee.Id, templateId);
             SetStatus("Huella registrada", $"{employee.Name} · {message}", Success);
             SetRegistrationNotice($"Se ha guardado la huella de {employee.Name}.", Success);
+            await QueueEmployeeSearchAsync();
         }
         catch (Exception exception)
         {
@@ -503,7 +613,7 @@ internal sealed class BridgeForm : Form
         unenroll.Enabled = enabled;
         settings.Enabled = enabled;
         employeeSearch.Enabled = enabled;
-        employeeList.Enabled = enabled;
+        employeeCards.Enabled = enabled;
     }
 
     private void SetStatus(string title, string detail, Color color)

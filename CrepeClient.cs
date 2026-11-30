@@ -119,7 +119,11 @@ internal sealed record AttendanceHistory(
     [property: JsonPropertyName("checked_in_at")] string? CheckedInAt,
     [property: JsonPropertyName("checked_out_at")] string? CheckedOutAt);
 
-internal sealed record EmployeeOption(int Id, string Name, string? Position)
+internal sealed record EmployeeOption(
+    int Id,
+    string Name,
+    string? Position,
+    [property: JsonPropertyName("has_biometric_template")] bool HasBiometricTemplate)
 {
     public override string ToString()
     {
