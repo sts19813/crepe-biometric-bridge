@@ -10,9 +10,7 @@ internal sealed class BridgeForm : Form
     private static readonly Color RoseBorder = Color.FromArgb(253, 214, 223);
     private static readonly Color Success = Color.FromArgb(18, 145, 102);
     private static readonly Color Danger = Color.FromArgb(202, 68, 80);
-    private readonly TextBox employeeSearch = new() { BackColor = Surface, Dock = DockStyle.Fill, Font = new Font("Segoe UI", 12), PlaceholderText = "Buscar por nombre" };
     private readonly FlowLayoutPanel employeeCards = new() { AutoScroll = true, BackColor = Surface, Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, Padding = new Padding(8), WrapContents = true };
-    private readonly Label rosterSelection = new() { AutoSize = false, Dock = DockStyle.Fill, Font = new Font("Segoe UI Semibold", 11), ForeColor = Color.FromArgb(83, 95, 114), Padding = new Padding(2, 8, 2, 0), Text = "Selecciona una tarjeta para gestionar su huella.", TextAlign = ContentAlignment.MiddleLeft };
     private readonly Label selectedEmployee = new() { AutoSize = false, Dock = DockStyle.Fill, Font = new Font("Segoe UI Semibold", 12), ForeColor = Navy, Padding = new Padding(14, 8, 14, 8), Text = "Selecciona una persona en la pestaña Huellas.", TextAlign = ContentAlignment.MiddleLeft };
     private readonly Label registrationNotice = new() { AutoSize = false, Dock = DockStyle.Fill, Font = new Font("Segoe UI Semibold", 11), ForeColor = Color.FromArgb(83, 95, 114), Text = "Selecciona a una persona y registra su huella.", TextAlign = ContentAlignment.MiddleLeft };
     private readonly Button enroll = CreateButton("Registrar huella", Indigo);
@@ -60,7 +58,6 @@ internal sealed class BridgeForm : Form
         root.Controls.Add(CreateStatusCard(), 0, 2);
         Controls.Add(root);
 
-        employeeSearch.TextChanged += async (_, _) => await BeginEmployeeSearchAsync();
         enroll.Click += (_, _) => ArmEnrollment();
         cancelEnrollment.Click += (_, _) => CancelEnrollment();
         unenroll.Click += async (_, _) => await UnenrollAsync();
@@ -102,18 +99,7 @@ internal sealed class BridgeForm : Form
     private Control CreateTeamCard()
     {
         var card = CreateCard();
-        var layout = new TableLayoutPanel { ColumnCount = 1, Dock = DockStyle.Fill, Padding = new Padding(26), RowCount = 5 };
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.Controls.Add(new Label { AutoSize = true, Font = new Font("Segoe UI Semibold", 21), ForeColor = Navy, Text = "Huellas del equipo" }, 0, 0);
-        layout.Controls.Add(new Label { AutoSize = true, ForeColor = Color.FromArgb(83, 95, 114), Text = "Toca una tarjeta para seleccionar a la persona." }, 0, 1);
-        layout.Controls.Add(employeeSearch, 0, 2);
-        layout.Controls.Add(rosterSelection, 0, 3);
-        layout.Controls.Add(employeeCards, 0, 4);
-        card.Controls.Add(layout);
+        card.Controls.Add(employeeCards);
 
         return card;
     }
@@ -223,11 +209,6 @@ internal sealed class BridgeForm : Form
         return panel;
     }
 
-    private async Task BeginEmployeeSearchAsync()
-    {
-        await QueueEmployeeSearchAsync();
-    }
-
     private async Task QueueEmployeeSearchAsync()
     {
         if (isUpdatingEmployees)
@@ -243,7 +224,7 @@ internal sealed class BridgeForm : Form
         try
         {
             await Task.Delay(250, cancellationToken);
-            var employees = await new CrepeClient(BridgeSettingsStore.Read()).FindEmployeesAsync(employeeSearch.Text, cancellationToken);
+            var employees = await new CrepeClient(BridgeSettingsStore.Read()).FindEmployeesAsync(string.Empty, cancellationToken);
             if (cancellationToken.IsCancellationRequested)
             {
                 return;
@@ -355,10 +336,10 @@ internal sealed class BridgeForm : Form
         selectedEmployeeOption = employee;
         var description = EmployeeDescription(employee);
         selectedEmployee.Text = $"Seleccionado: {description}";
-        rosterSelection.Text = $"Seleccionado · {description}";
         SetStatus("Listo para registrar", $"Pulsa Registrar huella para preparar a {employee.Name}.", Indigo);
         SetRegistrationNotice($"Listo para registrar la huella de {employee.Name}.", Indigo);
         RenderEmployeeCards(employeesById.Values.OrderBy(option => option.Name).ToArray());
+        tabs.SelectedIndex = 2;
     }
 
     private static string EmployeeDescription(EmployeeOption employee)
@@ -383,7 +364,6 @@ internal sealed class BridgeForm : Form
         cancelEnrollment.Visible = true;
         enroll.Enabled = false;
         employeeCards.Enabled = false;
-        employeeSearch.Enabled = false;
         SetStatus("Esperando huella", $"{employee.Name}: coloca el dedo. El lector ya está activo.", Indigo);
         SetRegistrationNotice($"Esperando la huella de {employee.Name}…", Indigo);
     }
@@ -612,7 +592,6 @@ internal sealed class BridgeForm : Form
         enroll.Enabled = enabled;
         unenroll.Enabled = enabled;
         settings.Enabled = enabled;
-        employeeSearch.Enabled = enabled;
         employeeCards.Enabled = enabled;
     }
 
