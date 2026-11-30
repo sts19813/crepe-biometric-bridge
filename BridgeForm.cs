@@ -37,6 +37,7 @@ internal sealed class BridgeForm : Form
     public BridgeForm()
     {
         Text = "Crepe · Checador biométrico";
+        Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor = Background;
         ClientSize = new Size(1024, 720);
         MinimumSize = new Size(900, 620);
